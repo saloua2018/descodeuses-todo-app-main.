@@ -3,54 +3,54 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../service/auth.service';
 
-//'@' signifie decorateur
-//qui decore la classe component
-// il vient juste avant la classe
-
-//standalone: false
-//composant accessible via un module seulement
-//oblgiatoire de le mettre dans 'declarations' du app.module.ts (Module)
 @Component({
   selector: 'app-login',
   standalone: false,
   templateUrl: './login.component.html',
   styleUrl: './login.component.css',
 })
-//'implements' pour implementer une interface
-//une classe peut implementer plusieurs interfaces
 export class LoginComponent implements OnInit {
-  //'!' pour pouvoir initialiser la variable ultérieurement
   loginForm!: FormGroup;
+  loading = false;
+  errorMsg = '';
 
-  //j'utilise l'injection automatique de angular pour recuperer
-  //un objet form builder qui va construire le formulaire
-  //pour faire cela j'ajoute ce que j'ai besoin dans les parametres
-
-  //'private' avant formBuilder pour pouvoir acceder a la variable
-  //en dehors du constructeur
-  constructor(private formBuilder: FormBuilder, private route: Router, public authService: AuthService) {}
+  constructor(
+    private formBuilder: FormBuilder,
+    private router: Router,
+    public authService: AuthService
+  ) {}
 
   ngOnInit(): void {
     this.loginForm = this.formBuilder.group({
-      //1er parametre: valeur initiale du champ
-      //2eme parametre: liste de validators
       username: ['', [Validators.required, Validators.email]],
       password: ['', [Validators.required]],
     });
   }
 
   onSubmit() {
-    if (this.loginForm.valid) {
-      const credentials = this.loginForm.value;
-      this.authService.login(credentials).subscribe({
-        next: (res) => {
-          console.log(res);
-          sessionStorage.setItem('authToken', res.token);
-          sessionStorage.setItem('username', this.loginForm.value.username);
-          this.route.navigateByUrl('');
-        },
-        error: (err) => console.error('Erreur de connexion', err),
-      });
-    }
+    if (this.loginForm.invalid) return;
+
+    this.loading = true;
+    this.errorMsg = '';
+    const credentials = this.loginForm.value;
+
+    this.authService.login(credentials).subscribe({
+      next: (res) => {
+        // on laisse AuthService gérer la session (token)
+        this.authService.setSession(res.token);
+
+        // (optionnel) si tu veux garder le username séparément:
+        // sessionStorage.setItem('username', credentials.username);
+
+        // redirection après login
+        this.router.navigateByUrl('/');
+      },
+      error: (err) => {
+        console.error('Erreur de connexion', err);
+        this.errorMsg = 'Identifiants incorrects.';
+        this.loading = false;
+      },
+      complete: () => (this.loading = false),
+    });
   }
 }

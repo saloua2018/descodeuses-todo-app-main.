@@ -1,3 +1,4 @@
 export const environment = {
-    apiUrl : 'https://descodeuses-planit.onrender.com'
-}
+  production: true,
+  apiUrl: 'https://planit-backend-gf5m.onrender.com',
+};
